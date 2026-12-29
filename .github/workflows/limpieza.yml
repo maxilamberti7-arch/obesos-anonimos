@@ -1,0 +1,28 @@
+name: Limpieza de videos
+on:
+  schedule:
+    - cron: '30 7 * * *'   # 04:30 de Argentina, todos los días
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  limpiar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm install --omit=dev --no-audit --no-fund
+      - run: node scripts/cleanup.mjs
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+      # GitHub apaga los horarios si el repo pasa 60 días sin cambios: un commit mensual lo evita.
+      - name: Mantener activos los horarios
+        run: |
+          if [ "$(date -u +%d)" = "01" ]; then
+            date -u > .keepalive
+            git config user.name "reto-bot"
+            git config user.email "reto-bot@users.noreply.github.com"
+            git add .keepalive && git commit -m "keepalive" && git push
+          fi

@@ -1,0 +1,29 @@
+name: Avisos
+on:
+  schedule:            # Horarios en UTC (Argentina = UTC-3)
+    - cron: '0 12 * * *'   # 09:00 recordatorio del día
+    - cron: '0 23 * * *'   # 20:00 segundo aviso
+    - cron: '0 2 * * *'    # 23:00 última hora
+    - cron: '0 13 1 * *'   # día 1, 10:00 resumen de deudas del mes anterior
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: 'Qué aviso mandar'
+        type: choice
+        default: test
+        options: [test, manana, tarde, ultima, mensual]
+jobs:
+  avisar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm install --omit=dev --no-audit --no-fund
+      - run: node scripts/notify.mjs ${{ inputs.modo }}
+        env:
+          SCHEDULE: ${{ github.event.schedule }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          VAPID_PUBLIC: ${{ secrets.VAPID_PUBLIC }}
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}

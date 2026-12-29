@@ -1,0 +1,3 @@
+Imágenes de fondo de la app. Para sumar o cambiar: subí acá imágenes cuadradas y livianas (menos de 200 KB)
+y listalas en config.js > STICKERS. Si STICKERS queda vacío, el fondo vuelve a los emojis.
+Ojo: el repositorio es público, así que cualquiera puede ver estas imágenes.

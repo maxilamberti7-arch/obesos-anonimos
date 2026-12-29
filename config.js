@@ -1,8 +1,8 @@
 // Pegá acá los datos de tu proyecto. Mientras estén vacíos, la app abre en MODO DEMO.
 // Estos tres valores son públicos por diseño (la clave "anon" no da permisos de escritura).
 export const CONFIG = {
-  SUPABASE_URL: '',        // ej: https://abcdefgh.supabase.co
-  SUPABASE_ANON_KEY: '',   // Supabase > Project Settings > API > anon public
+  SUPABASE_URL: 'https://xhmngadmkqyhkwursktw.supabase.co',        // ej: https://abcdefgh.supabase.co
+  SUPABASE_ANON_KEY: 'sb_publishable_YHKXdKC1sQwXNZbL5upzkg_sLgrtMb-',   // Supabase > Settings > API Keys > Publishable key
   VAPID_PUBLIC_KEY: 'BEZTZ92ud5wgoolbjIJr_ELVHxZBaP3DTi5S6JkqqaPYNAGIckk6OjtVxRtUYTs63gsZJDwaJyLaMW8R5skO_Qw',    // clave PÚBLICA de los avisos push
   // Opcional: imágenes propias para el fondo (fotos, stickers, memes del grupo). Subilas a la carpeta fondos/
   // y listalas acá, por ejemplo: ['fondos/nico.png', 'fondos/asado.jpg']. Vacío = emojis.

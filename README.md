@@ -17,8 +17,8 @@ Mientras `config.js` esté vacío, la app abre en **modo demo** con datos de eje
 2. Menú **SQL Editor → New query** → pegá todo el contenido de `supabase/schema.sql` → **Run**. Tiene que decir "Success".
 3. Menú **Project Settings → API** y copiá:
    - **Project URL**
-   - clave **anon / public**
-   - clave **service_role** (secreta: solo va en los secrets de GitHub, nunca en el código)
+   - **Publishable key** (Settings → API Keys)
+   - **Secret key** (misma pantalla; es secreta: solo va en los secrets de GitHub, nunca en el código)
 
 ### 2. Claves de los avisos push
 En una terminal con Node instalado:
@@ -38,7 +38,7 @@ Abrí `config.js` y completá `SUPABASE_URL`, `SUPABASE_ANON_KEY` y `VAPID_PUBLI
    | Nombre | Valor |
    |---|---|
    | `SUPABASE_URL` | Project URL |
-   | `SUPABASE_SERVICE_KEY` | clave service_role |
+   | `SUPABASE_SERVICE_KEY` | Secret key (`sb_secret_...`) |
    | `VAPID_PUBLIC` | Public Key |
    | `VAPID_PRIVATE` | Private Key |
 

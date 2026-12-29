@@ -402,3 +402,18 @@ end $$;
 revoke execute on function public._check(uuid, text)   from public, anon, authenticated;
 revoke execute on function public._is_admin(uuid)      from public, anon, authenticated;
 revoke execute on function public._resolve_leave(uuid) from public, anon, authenticated;
+
+-- ---------- Permisos explícitos (no depender de los permisos automáticos del proyecto) ----------
+grant usage on schema public to anon, authenticated, service_role;
+revoke all on all tables in schema public from anon, authenticated;
+grant select on public.settings, public.members, public.checkins, public.stars, public.leaves, public.leave_votes, public.payments to anon, authenticated;
+grant all on all tables in schema public to service_role;
+grant execute on function
+  public.today_ar(), public.join_group(text, text, text), public.login(text, text), public.change_pin(uuid, text, text),
+  public.checkin(uuid, text, text), public.toggle_star(uuid, text, uuid),
+  public.request_leave(uuid, text, date, date, text), public.vote_leave(uuid, text, uuid, boolean), public.cancel_leave(uuid, text, uuid),
+  public.save_push(uuid, text, text, text, text), public.remove_push(uuid, text, text),
+  public.save_settings(uuid, text, jsonb), public.admin_payment(uuid, text, uuid, date, int, text), public.admin_delete_payment(uuid, text, uuid),
+  public.admin_member(uuid, text, uuid, text, text), public.admin_set_day(uuid, text, uuid, date, boolean), public._err(text)
+  to anon, authenticated, service_role;
+notify pgrst, 'reload schema';

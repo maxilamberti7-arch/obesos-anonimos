@@ -8,7 +8,7 @@ const BY_CRON = { '0 12 * * *': 'manana', '0 23 * * *': 'tarde', '0 2 * * *': 'u
 const mode = process.argv[2] || BY_CRON[process.env.SCHEDULE] || 'test';
 
 const { VAPID_PUBLIC, VAPID_PRIVATE, VAPID_SUBJECT } = process.env;
-if (!VAPID_PUBLIC || !VAPID_PRIVATE) { console.error('Faltan los secrets VAPID_PUBLIC / VAPID_PRIVATE'); process.exit(1); }
+if (!VAPID_PUBLIC || !VAPID_PRIVATE) { console.log('Todavía faltan los secrets VAPID_PUBLIC / VAPID_PRIVATE: no se manda nada.'); process.exit(0); }
 webpush.setVapidDetails(VAPID_SUBJECT || 'mailto:reto@example.com', VAPID_PUBLIC, VAPID_PRIVATE);
 
 const data = await loadData();

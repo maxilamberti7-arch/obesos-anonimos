@@ -2,7 +2,7 @@
 import { createClient } from '@supabase/supabase-js';
 
 const { SUPABASE_URL, SUPABASE_SERVICE_KEY } = process.env;
-if (!SUPABASE_URL || !SUPABASE_SERVICE_KEY) { console.error('Faltan los secrets SUPABASE_URL / SUPABASE_SERVICE_KEY'); process.exit(1); }
+if (!SUPABASE_URL || !SUPABASE_SERVICE_KEY) { console.log('Todavía faltan los secrets SUPABASE_URL / SUPABASE_SERVICE_KEY: no se hace nada.'); process.exit(0); }
 export const sb = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY, { auth: { persistSession: false } });
 
 export async function all(table) {

@@ -147,7 +147,7 @@ function render(animate = false) {
   const app = $('#app');
   app.classList.remove('enter');
   if (animate) { void app.offsetWidth; app.classList.add('enter'); }
-  if (!session) return renderLogin();
+  if (!session) { $('#nav').hidden = true; return renderLogin(); }
   const s = data.settings;
   const pendingVotes = myPendingVotes().length;
   const body = { hoy: viewHoy, tabla: viewTabla, videos: viewVideos, deudas: viewDeudas, mas: viewMas }[tab]();
@@ -156,10 +156,12 @@ function render(animate = false) {
     <div class="top"><h1>${esc(s.group_name)}<small>${esc(fmtLong(today))}</small></h1>
       <button class="icon-btn" data-a="reload" aria-label="Actualizar">↻</button></div>
     ${body}
-    <nav class="nav"><div>
+`;
+  $('#nav').hidden = false;
+  $('#nav').innerHTML = `<div>
       ${[['hoy', '💪', 'Hoy'], ['tabla', '📊', 'Tabla'], ['videos', '🎬', 'Videos'], ['deudas', '💸', 'Deudas'], ['mas', '⚙️', 'Más']].map(([k, i, t]) =>
         `<button class="${tab === k ? 'on' : ''}" data-a="tab" data-v="${k}"><i>${i}</i>${t}${k === 'mas' && pendingVotes ? '<span class="dot"></span>' : ''}</button>`).join('')}
-    </div></nav>`;
+    </div>`;
 }
 
 function myPendingVotes() {
@@ -373,62 +375,104 @@ function openRecorder() {
     el.innerHTML = `<video autoplay muted playsinline class="mirror"></video>
       <div class="rec-top"><button data-r="close" aria-label="Cerrar">✕</button><span class="rec-timer">00:00</span><button data-r="flip" aria-label="Cambiar cámara">🔄</button></div>
       <div class="rec-count"></div>
-      <div class="rec-bot"><div class="rec-msg">Apoyá el celu donde se te vea entero y tocá Empezar.</div>
-        <div class="row"><button class="btn ghost" data-r="redo" hidden>Repetir</button><button class="btn" data-r="main">Empezar</button></div></div>`;
+      <div class="rec-bot"><div class="rec-msg"></div>
+        <button class="btn dark" data-r="sound"></button>
+        <div class="row"><button class="btn ghost" data-r="close2" hidden>Descartar</button><button class="btn ghost" data-r="redo" hidden>Repetir</button><button class="btn" data-r="main">Empezar</button></div></div>`;
     document.body.append(el);
-    const video = el.querySelector('video'), timer = el.querySelector('.rec-timer'), count = el.querySelector('.rec-count'),
-      main = el.querySelector('[data-r=main]'), redo = el.querySelector('[data-r=redo]'), msg = el.querySelector('.rec-msg');
-    let stream, rec, chunks = [], blob = null, state = 'preview', facing = 'user', t0 = 0, tick, cd;
+    const q = s => el.querySelector(s);
+    const video = q('video'), timer = q('.rec-timer'), count = q('.rec-count'), main = q('[data-r=main]'), redo = q('[data-r=redo]'),
+      close2 = q('[data-r=close2]'), sound = q('[data-r=sound]'), msg = q('.rec-msg'), top = q('.rec-top'), flip = q('[data-r=flip]');
+    // Se graban dos versiones a la vez (con y sin sonido) para poder elegir después de grabar.
+    let stream, recs = [], blobs = {}, state = 'preview', facing = 'user', withSound = true, hasMic = false, t0 = 0, tick, cd, urls = {};
 
     const stop = () => stream?.getTracks().forEach(t => t.stop());
-    const close = v => { clearInterval(tick); clearInterval(cd); try { if (rec?.state === 'recording') { rec.onstop = null; rec.stop(); } } catch {} stop(); el.remove(); resolve(v); };
+    const freeUrls = () => { Object.values(urls).forEach(u => URL.revokeObjectURL(u)); urls = {}; };
+    const close = v => {
+      clearInterval(tick); clearInterval(cd);
+      recs.forEach(r => { try { if (r.state === 'recording') { r.onstop = null; r.stop(); } } catch {} });
+      stop(); freeUrls(); el.remove(); resolve(v);
+    };
+    const paintSound = () => {
+      sound.hidden = state === 'count' || state === 'rec';
+      if (state === 'preview') { sound.textContent = !hasMic ? '🔇 Sin micrófono: se graba sin sonido' : withSound ? '🔊 Con sonido · tocá para grabar sin sonido' : '🔇 Sin sonido · tocá para grabar con sonido'; sound.disabled = !hasMic; }
+      if (state === 'review') {
+        const both = blobs.sound && blobs.mute;
+        sound.textContent = !both ? (blobs.sound ? '🔊 Se envía con sonido' : '🔇 Se envía sin sonido') : withSound ? '🔊 Se envía con sonido · tocá para quitarlo' : '🔇 Se envía sin sonido · tocá para ponerlo';
+        sound.disabled = !both;
+      }
+    };
+    const chosen = () => (withSound && blobs.sound) || blobs.mute || blobs.sound;
+    function showReview() {
+      const b = chosen(), key = b === blobs.sound ? 'sound' : 'mute', at = video.currentTime || 0;
+      urls[key] ||= URL.createObjectURL(b);
+      video.srcObject = null; video.src = urls[key]; video.muted = key === 'mute'; video.loop = true; video.controls = false;
+      video.currentTime = at; video.play().catch(() => {});
+      main.textContent = `Enviar (${(b.size / 1048576).toFixed(1)} MB)`;
+      paintSound();
+    }
     async function cam() {
       stop();
       const v = { facingMode: facing, width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 24, max: 30 } };
       try { stream = await navigator.mediaDevices.getUserMedia({ video: v, audio: true }); }
       catch { stream = await navigator.mediaDevices.getUserMedia({ video: v }); }
-      video.removeAttribute('src'); video.srcObject = stream; video.muted = true; video.controls = false;
+      hasMic = stream.getAudioTracks().length > 0;
+      video.removeAttribute('src'); video.srcObject = stream; video.muted = true; video.controls = false; video.loop = false;
       video.classList.toggle('mirror', facing === 'user');
     }
     function preview() {
-      state = 'preview'; blob = null; main.textContent = 'Empezar'; main.disabled = false; redo.hidden = true;
-      timer.textContent = '00:00'; timer.classList.remove('live'); msg.textContent = 'Apoyá el celu donde se te vea entero y tocá Empezar.';
+      state = 'preview'; blobs = {}; freeUrls(); main.textContent = 'Empezar'; main.disabled = false; redo.hidden = close2.hidden = true;
+      top.hidden = false; flip.hidden = false; timer.textContent = '00:00'; timer.classList.remove('live');
+      msg.textContent = 'Apoyá el celu donde se te vea entero y tocá Empezar.'; paintSound();
     }
     function startRec() {
-      state = 'rec'; chunks = [];
-      rec = new MediaRecorder(stream, { ...(mime ? { mimeType: mime } : {}), videoBitsPerSecond: 700000, audioBitsPerSecond: 48000 });
-      rec.ondataavailable = e => e.data.size && chunks.push(e.data);
-      rec.onstop = () => {
-        clearInterval(tick);
-        blob = new Blob(chunks, { type: (rec.mimeType || mime || 'video/webm').split(';')[0] });
-        state = 'review'; stop(); video.srcObject = null; video.classList.remove('mirror');
-        video.src = URL.createObjectURL(blob); video.muted = false; video.controls = true;
-        timer.classList.remove('live'); main.textContent = `Enviar (${(blob.size / 1048576).toFixed(1)} MB)`; main.disabled = false; redo.hidden = false;
-        msg.textContent = 'Revisalo y envialo. El grupo lo va a ver.';
-      };
-      rec.start(1000); t0 = Date.now(); timer.classList.add('live'); main.textContent = 'Terminar'; main.disabled = true;
+      state = 'rec'; blobs = {}; recs = []; flip.hidden = true; paintSound();
+      const opts = { ...(mime ? { mimeType: mime } : {}), videoBitsPerSecond: 700000, audioBitsPerSecond: 48000 };
+      const vOnly = new MediaStream(stream.getVideoTracks());
+      const plan = hasMic && withSound ? [['sound', stream], ['mute', vOnly]] : [['mute', vOnly]];
+      let pending = 0;
+      for (const [key, src] of plan) {
+        let r; const chunks = [];
+        try { r = new MediaRecorder(src, opts); } catch { try { r = new MediaRecorder(src); } catch { continue; } }
+        r.ondataavailable = e => e.data.size && chunks.push(e.data);
+        r.onstop = () => {
+          if (chunks.length) blobs[key] = new Blob(chunks, { type: (r.mimeType || mime || 'video/webm').split(';')[0] });
+          if (--pending > 0) return;
+          clearInterval(tick);
+          if (!chosen()) { toast('No se pudo grabar. Probá de nuevo.'); preview(); return; }
+          state = 'review'; stop(); video.classList.remove('mirror');
+          top.hidden = true; redo.hidden = close2.hidden = false; main.disabled = false;
+          msg.textContent = 'Revisalo y envialo. El grupo lo va a ver.'; showReview();
+        };
+        try { r.start(1000); recs.push(r); pending++; } catch {}
+      }
+      if (!pending) { toast('Este teléfono no pudo empezar a grabar.'); return preview(); }
+      t0 = Date.now(); timer.classList.add('live'); main.textContent = 'Terminar'; main.disabled = true;
       msg.textContent = '¡Dale! Contá en voz alta.';
+      const stopAll = () => recs.forEach(r => { try { if (r.state === 'recording') r.stop(); } catch {} });
+      main._stop = stopAll;
       tick = setInterval(() => {
         const s = Math.floor((Date.now() - t0) / 1000);
         timer.textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
         if (s >= 8) main.disabled = false;
-        if (s >= 120) rec.stop();
+        if (s >= 120) stopAll();
       }, 250);
     }
     el.addEventListener('click', async e => {
+      if (e.target === video && state === 'review') { video.paused ? video.play().catch(() => {}) : video.pause(); return; }
       const a = e.target.closest('[data-r]')?.dataset.r;
-      if (a === 'close') close(null);
-      if (a === 'flip' && state === 'preview') { facing = facing === 'user' ? 'environment' : 'user'; cam().catch(() => {}); }
-      if (a === 'redo') { preview(); cam().catch(() => close(null)); }
+      if (a === 'close' || a === 'close2') close(null);
+      if (a === 'flip' && state === 'preview') { facing = facing === 'user' ? 'environment' : 'user'; cam().then(paintSound).catch(() => {}); }
+      if (a === 'sound') { withSound = !withSound; state === 'review' ? showReview() : paintSound(); }
+      if (a === 'redo') { preview(); cam().then(paintSound).catch(() => close(null)); }
       if (a === 'main') {
         if (state === 'preview') {
-          state = 'count'; main.disabled = true; let n = 3; count.textContent = n;
+          state = 'count'; main.disabled = true; paintSound(); let n = 3; count.textContent = n;
           cd = setInterval(() => { n--; if (n > 0) count.textContent = n; else { clearInterval(cd); count.textContent = ''; startRec(); } }, 1000);
-        } else if (state === 'rec') rec.stop();
-        else if (state === 'review') close(blob);
+        } else if (state === 'rec') main._stop();
+        else if (state === 'review') close(chosen());
       }
     });
-    try { await cam(); }
+    try { await cam(); preview(); }
     catch { el.remove(); toast('No pude abrir la cámara. Dale permiso o subí un video ya grabado.'); resolve(await pickFile()); }
   });
 }
@@ -462,7 +506,7 @@ async function togglePush() {
 // ------------------------------------------------------------------ acciones
 const pinField = { name: 'pin', label: 'PIN nuevo (4 a 8 números)', type: 'password', pattern: '[0-9]{4,8}', required: true };
 const actions = {
-  tab: d => { tab = d.v; render(true); window.scrollTo(0, 0); },
+  tab: d => { tab = d.v; render(true); $('#scroll').scrollTop = 0; },
   wrapped: d => openWrapped(data, d.v || month, { videoUrl: api.videoUrl, toast, premios: CONFIG.PREMIOS || {} }),
   reload: () => run(async () => {}, 'Actualizado'),
   month: d => { const m = L.addMonths(month, Number(d.v)); if (m <= L.monthOf(today)) { month = m; render(); } },

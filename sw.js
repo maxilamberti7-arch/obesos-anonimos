@@ -1,5 +1,5 @@
 // Service worker: avisos push + funcionamiento básico sin conexión.
-const CACHE = 'reto-v7';
+const CACHE = 'reto-v8';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 

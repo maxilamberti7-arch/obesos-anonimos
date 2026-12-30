@@ -11,13 +11,15 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;color:var(--txt);font:500 16px/1.4 "Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 html{background:var(--blue)}
-body{min-height:100dvh;background:
+body{position:fixed;inset:0;overflow:hidden;display:flex;flex-direction:column;overscroll-behavior:none;background:
   repeating-conic-gradient(from 0deg at 50% -10%, rgba(255,255,255,.07) 0 6deg, transparent 6deg 12deg), var(--blue)}
 button,input,textarea,select{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
 h1,h2,h3,p{margin:0}
 [hidden]{display:none!important}
-#app{position:relative;z-index:1;max-width:540px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 96px)}
+html{height:100%}
+#scroll{position:relative;z-index:1;flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+#app{max-width:540px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) 14px 22px}
 .boot{padding:40vh 0;text-align:center;color:#fff;font-family:var(--meme);font-size:22px;text-transform:uppercase}
 
 /* texto meme: blanco con borde negro */
@@ -114,7 +116,8 @@ table.tight .copy{padding:4px 0 4px 4px;font-size:11px}
 .kv b{word-break:break-all;text-align:right}
 .copy{font-size:12px;font-weight:900;color:var(--blue);padding:4px 6px;text-decoration:underline}
 
-.nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:4px solid #000;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+/* La barra ya no es flotante: es una franja fija del layout, así no se corre al deslizar. */
+.nav{position:relative;z-index:5;flex:none;background:#fff;border-top:4px solid #000;padding-bottom:env(safe-area-inset-bottom)}
 .nav div{max-width:540px;margin:0 auto;display:flex}
 .nav button{flex:1;padding:8px 0 9px;font-family:var(--meme);font-size:13px;text-transform:uppercase;color:var(--mut);position:relative}
 .nav button i{display:block;font-style:normal;font-size:21px;margin-bottom:1px;filter:grayscale(1) opacity(.6)}
@@ -224,3 +227,9 @@ input:focus,textarea:focus{box-shadow:3px 3px 0 var(--blue)}
 .splash-pic{position:absolute;width:128px;height:128px;object-fit:cover;border:6px solid #fff;border-bottom-width:20px;box-shadow:6px 6px 0 #000;animation:slam .5s cubic-bezier(.2,1.6,.4,1) both}
 .splash-pic.p0{left:6%;top:9%;rotate:-9deg;animation-delay:.15s} .splash-pic.p1{right:6%;top:15%;rotate:8deg;animation-delay:.3s}
 .splash-pic.p2{right:9%;bottom:10%;rotate:-6deg;animation-delay:.45s} .splash-pic.p3{left:8%;bottom:14%;rotate:10deg;animation-delay:.6s}
+
+.rec-bot .row .btn{padding-left:8px;padding-right:8px;font-size:17px}
+.rec-bot [data-r=sound]{font-size:15px;padding:10px 12px}
+.rec-bot [data-r=sound]:disabled{opacity:.7}
+.rec-bot .row .btn{white-space:nowrap;flex:1}
+.rec-bot .row [data-r=main]{flex:1.6}

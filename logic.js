@@ -51,7 +51,8 @@ export function buildStatus(data, today = todayAR()) {
     const cks = ckByMember.get(m.id) || new Map();
     const myLeaves = leaves.filter(l => l.member_id === m.id && l.status === 'approved');
     const onLeave = day => myLeaves.some(l => l.from_day <= day && day <= l.to_day);
-    const start = firstDay(settings, m);
+    // Si se sumó con el reto ya empezado y cumplió ese mismo día, ese día le cuenta (sin obligación si no lo hizo).
+    const start = m.joined_on >= settings.start_date && cks.has(m.joined_on) ? m.joined_on : firstDay(settings, m);
     const end = m.left_on && m.left_on <= today ? addDays(m.left_on, -1) : today;
     const days = {}; const byMonth = {};
     let ok = 0, miss = 0, leave = 0, streak = 0, best = 0;

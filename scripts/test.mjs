@@ -24,6 +24,12 @@ assert.deepEqual([st[0].ok, st[0].miss, st[0].fines, st[0].today, st[0].streak],
 assert.deepEqual([st[1].miss, st[1].fines], [4, 8000]);
 assert.equal(st[2].miss, 0);
 
+// El que se suma con el reto empezado: si cumple el mismo día le cuenta; si no, no hay castigo por ese día
+st = buildStatus({ ...base, checkins: [ck('c', '2027-01-05')] }, '2027-01-05');
+assert.deepEqual([st[2].ok, st[2].streak, st[2].miss, st[2].today], [1, 1, 0, 'ok']);
+st = buildStatus(base, '2027-01-06');
+assert.deepEqual([st[2].ok, st[2].miss, st[2].today], [0, 0, 'pending']);
+
 // Al día siguiente el pendiente se convierte en multa y corta la racha
 st = buildStatus(d, '2027-01-06');
 assert.deepEqual([st[0].miss, st[0].streak, st[0].best], [2, 0, 2]);
